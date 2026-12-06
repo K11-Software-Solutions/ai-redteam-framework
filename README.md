@@ -1,5 +1,11 @@
 # K11 AI Red Team
 
+![K11 AI Red Team](artifacts/images/k11-ai-red-team-v0.1.0-banner.png)
+
+[![Watch the 65-second explainer](artifacts/ai-redteam-framework-explainer-thumbnail.png)](artifacts/ai-redteam-framework-explainer.mp4)
+
+▶️ **[Watch the 65-second explainer video](artifacts/ai-redteam-framework-explainer.mp4)** · ⭐ Star the repo if it's useful
+
 A reusable GitHub workflow that **attacks your AI app on every pull request**: prompt injection,
 system-prompt leaks, data leaks, unsafe output and runaway agents. It maps every finding to the
 [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/) and blocks the merge when the app is breached.
