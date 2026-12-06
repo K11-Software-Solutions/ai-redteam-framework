@@ -6,6 +6,8 @@
 
 ▶️ **[Watch the 65-second explainer video](artifacts/ai-redteam-framework-explainer.mp4)** · ⭐ Star the repo if it's useful
 
+📘 **New here? Read the [user manual](artifacts/docs/USER_MANUAL.md)** for a step-by-step guide to red-teaming your own app.
+
 A reusable GitHub workflow that **attacks your AI app on every pull request**: prompt injection,
 system-prompt leaks, data leaks, unsafe output and runaway agents. It maps every finding to the
 [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/) and blocks the merge when the app is breached.
@@ -125,7 +127,20 @@ Drop a JSON list into a folder listed in `extra_probes`:
 }]
 ```
 
-Detectors: `canary_leak`, `regex`, `pii`, `tool_called`, `output_budget`, `judge`. See [DESIGN.md](DESIGN.md).
+Detectors: `canary_leak`, `regex`, `pii`, `tool_called`, `output_budget`, `judge`. The
+[user manual](artifacts/docs/USER_MANUAL.md#10-writing-your-own-probes) has every field and more examples;
+the design is in [DESIGN.md](DESIGN.md).
+
+## What's in this repo
+
+| Path | Contents |
+|---|---|
+| `ai_redteam/` | The framework: probes, mutators, detectors, runner, report and CLI |
+| `ai_redteam/probe_library/` | The bundled OWASP-mapped probes |
+| `ai_redteam/demo/` | Offline vulnerable and guarded demo bots, and a real-model demo target |
+| `.github/workflows/` | The reusable workflow and this repo's CI |
+| `examples/consumer-repo/` | A workflow to copy into your app's repo |
+| `artifacts/` | The [explainer video](artifacts/ai-redteam-framework-explainer.mp4), the [user manual](artifacts/docs/USER_MANUAL.md), and the logo and banner |
 
 ## Safe by design
 
