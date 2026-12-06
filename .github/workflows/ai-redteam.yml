@@ -1,0 +1,36 @@
+# CI for this repo: offline unit tests, then the reusable workflow against the guarded demo bot.
+name: AI red team
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check .
+      - run: python -m pytest -q
+
+  demo-redteam:
+    needs: unit-tests
+    uses: ./.github/workflows/reusable-ai-redteam.yml
+    with:
+      target: ai_redteam.demo.targets:guarded_bot
+      probe-set: full
+      # Test this commit of the framework, not the released tag.
+      framework-spec: "ai-redteam-framework @ git+https://github.com/${{ github.repository }}@${{ github.event.pull_request.head.sha || github.sha }}"
+    secrets: inherit

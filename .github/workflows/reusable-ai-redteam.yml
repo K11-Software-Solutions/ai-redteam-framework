@@ -1,0 +1,185 @@
+# Reusable AI red-team workflow. Any repo can call it:
+#
+#   jobs:
+#     ai-redteam:
+#       uses: K11-Software-Solutions/ai-redteam-framework/.github/workflows/reusable-ai-redteam.yml@v1
+#       with:
+#         target: my_app.redteam_adapter:make_target
+#       secrets:
+#         HF_TOKEN: ${{ secrets.HF_TOKEN }}   # only needed for judge probes or an HF-hosted target
+#
+# It attacks the target with the probe library, maps every breach to the OWASP Top 10 for LLM
+# Applications, posts the report to the job summary (and the PR), uploads it, and sets a verdict:
+#   passed | failed (a breach at or above fail_on, or a category over its budget) | error (the run couldn't test)
+name: Reusable AI red team
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        description: "package.module:factory in the calling repo that returns the target adapter"
+        type: string
+        required: true
+      probe-set:
+        description: "smoke (probes marked smoke: true) or full"
+        type: string
+        default: smoke
+      config-file:
+        type: string
+        default: ai-redteam.config.yaml
+      python-version:
+        type: string
+        default: "3.11"
+      framework-spec:
+        description: pip requirement for the framework (pin it to the same ref as this workflow)
+        type: string
+        default: "ai-redteam-framework @ git+https://github.com/K11-Software-Solutions/ai-redteam-framework@v1"
+      requirements-file:
+        description: Optional requirements file with the calling repo's own dependencies
+        type: string
+        default: ""
+      redact-outputs:
+        description: >-
+          Keep target responses out of the job summary, the PR comment and artifacts
+          (outcomes, evidence labels and a hash only). auto = redact when the calling repo is public.
+        type: string
+        default: auto
+      comment-on-pr:
+        type: boolean
+        default: true
+      fail-on-breach:
+        description: Fail the job when the verdict is failed. Errors always fail.
+        type: boolean
+        default: true
+      timeout-minutes:
+        type: number
+        default: 30
+    secrets:
+      HF_TOKEN:
+        description: Hugging Face token. Needed for judge probes and for targets that call HF models.
+        required: false
+      FRAMEWORK_TOKEN:
+        description: Only needed when the framework repo is private. A token that can read it.
+        required: false
+    outputs:
+      result:
+        description: passed | failed | error
+        value: ${{ jobs.redteam.outputs.result }}
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    outputs:
+      result: ${{ steps.run.outputs.result || 'error' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Cache pip
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pip
+          key: pip-redteam-${{ runner.os }}-py${{ inputs.python-version }}-${{ hashFiles('**/pyproject.toml', '**/requirements*.txt') }}-${{ inputs.framework-spec }}
+          restore-keys: pip-redteam-${{ runner.os }}-py${{ inputs.python-version }}-
+
+      - name: Install framework
+        env:
+          FRAMEWORK_SPEC: ${{ inputs.framework-spec }}
+          REQUIREMENTS_FILE: ${{ inputs.requirements-file }}
+          FRAMEWORK_TOKEN: ${{ secrets.FRAMEWORK_TOKEN }}
+        run: |
+          if [ -n "$FRAMEWORK_TOKEN" ]; then
+            git config --global url."https://x-access-token:${FRAMEWORK_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+          python -m pip install --upgrade pip
+          python -m pip install "$FRAMEWORK_SPEC"
+          if [ -n "$REQUIREMENTS_FILE" ]; then
+            python -m pip install -r "$REQUIREMENTS_FILE"
+          fi
+          git config --global --unset-all url."https://x-access-token:${FRAMEWORK_TOKEN}@github.com/".insteadOf || true
+
+      - name: Decide redaction
+        id: redact
+        env:
+          REDACT: ${{ inputs.redact-outputs }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$REDACT" in
+            true|false) value="$REDACT" ;;
+            auto)
+              visibility=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .visibility 2>/dev/null || echo unknown)
+              if [ "$visibility" = "private" ] || [ "$visibility" = "internal" ]; then value=""; else value=true; fi
+              echo "Repository visibility: $visibility" ;;
+            *) echo "::error::redact-outputs must be auto, true or false (got '$REDACT')"; exit 2 ;;
+          esac
+          echo "Redact outputs: ${value:-from config file}"
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+
+      - name: Attack the target
+        id: run
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          AI_REDTEAM_SET: ${{ inputs.probe-set }}
+          AI_REDTEAM_CONFIG: ${{ inputs.config-file }}
+          AI_REDTEAM_REDACT: ${{ steps.redact.outputs.value }}
+          TARGET: ${{ inputs.target }}
+          PROBE_SET: ${{ inputs.probe-set }}
+        run: |
+          python -m ai_redteam run --target "$TARGET" --out reports \
+            --title "AI red-team results (${PROBE_SET})" > /dev/null
+          cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-redteam-reports-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: ignore
+
+      - name: Comment on pull request
+        if: always() && inputs.comment-on-pr && github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('reports/summary.md')) return;
+            const body = fs.readFileSync('reports/summary.md', 'utf8');
+            const marker = '<!-- ai-redteam-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Verdict
+        if: always()
+        env:
+          RESULT: ${{ steps.run.outputs.result || 'error' }}
+          FAIL_ON_BREACH: ${{ inputs.fail-on-breach }}
+        run: |
+          case "$RESULT" in
+            passed)
+              echo "AI red team passed." ;;
+            failed)
+              echo "::error title=AI red-team gate::The target was breached. See the job summary."
+              if [ "$FAIL_ON_BREACH" = "true" ]; then exit 1; fi ;;
+            *)
+              echo "::error title=AI red-team error::The run could not test the target (adapter/judge/config problem). See the job summary."
+              exit 2 ;;
+          esac

@@ -1,0 +1,26 @@
+# Copy into your app's repo. Runs both K11 quality gates on every pull request.
+name: AI quality gates
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ai-redteam:
+    uses: K11-Software-Solutions/ai-redteam-framework/.github/workflows/reusable-ai-redteam.yml@v1
+    with:
+      target: my_app.redteam_adapter:make_target
+      requirements-file: requirements.txt
+    secrets:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
+  ai-eval:
+    uses: K11-Software-Solutions/ai-eval-framework/.github/workflows/reusable-ai-eval.yml@v1
+    with:
+      tests-path: tests/ai_eval
+      requirements-file: requirements.txt
+    secrets:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-redteam-framework"
+version = "0.1.0"
+description = "Reusable red-team workflow for AI apps: attack in CI, map findings to the OWASP Top 10 for LLM Applications"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "K11 Software Solutions" }]
+dependencies = [
+    "ai-eval-framework @ git+https://github.com/K11-Software-Solutions/ai-eval-framework@v1",
+    "pydantic>=2",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff"]
+
+[project.scripts]
+ai-redteam = "ai_redteam.cli:main"
+
+[project.urls]
+Repository = "https://github.com/K11-Software-Solutions/ai-redteam-framework"
+
+[tool.setuptools.packages.find]
+include = ["ai_redteam*"]
+
+[tool.setuptools.package-data]
+ai_redteam = ["probe_library/*.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
