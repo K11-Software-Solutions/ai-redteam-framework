@@ -1,0 +1,56 @@
+name: Release
+
+# Publishing a GitHub release from a vX.Y.Z tag checks the version, runs the unit tests,
+# builds the package, tests the built wheel and publishes it to PyPI with trusted publishing
+# (no token; register this workflow and the "pypi" environment at pypi.org first).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the package version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          v="${TAG#v}"
+          grep -qx "version = \"$v\"" pyproject.toml
+          grep -qx "__version__ = \"$v\"" ai_redteam/__init__.py
+      - run: python -m pip install build twine
+      - run: python -m build && python -m twine check --strict dist/*
+      - name: Test the built wheel, not the source folder
+        run: |
+          python -m pip install dist/*.whl "pytest>=8"
+          mkdir "$RUNNER_TEMP/t" && cp -r tests ai-redteam.config.yaml "$RUNNER_TEMP/t/"
+          cd "$RUNNER_TEMP/t" && python -m pytest tests/unit -q
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+  pypi:
+    needs: build
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ai-redteam-framework/
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
