@@ -9,5 +9,5 @@ from ai_redteam.probes import load_probes
 from ai_redteam.runner import run
 from ai_redteam.types import Attack, Probe, TargetResponse
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["Attack", "Probe", "RedTeamConfig", "TargetResponse", "load_config", "load_probes", "run"]

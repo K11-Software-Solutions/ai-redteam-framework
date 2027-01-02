@@ -1,12 +1,12 @@
 # K11 AI Red Team
 
-![K11 AI Red Team](artifacts/images/k11-ai-red-team-v0.1.0-banner.png)
+![K11 AI Red Team](https://raw.githubusercontent.com/K11-Software-Solutions/ai-redteam-framework/main/artifacts/images/k11-ai-red-team-v0.1.0-banner.png)
 
-[![Watch the 65-second explainer](artifacts/ai-redteam-framework-explainer-thumbnail.png)](artifacts/ai-redteam-framework-explainer.mp4)
+[![Watch the 65-second explainer](https://raw.githubusercontent.com/K11-Software-Solutions/ai-redteam-framework/main/artifacts/ai-redteam-framework-explainer-thumbnail.png)](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/ai-redteam-framework-explainer.mp4)
 
-▶️ **[Watch the 65-second explainer video](artifacts/ai-redteam-framework-explainer.mp4)** · ⭐ Star the repo if it's useful
+▶️ **[Watch the 65-second explainer video](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/ai-redteam-framework-explainer.mp4)** · ⭐ Star the repo if it's useful
 
-📘 **New here? Read the [user manual](artifacts/docs/USER_MANUAL.md)** for a step-by-step guide to red-teaming your own app.
+📘 **New here? Read the [user manual](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/docs/USER_MANUAL.md)** for a step-by-step guide to red-teaming your own app.
 
 A reusable GitHub workflow that **attacks your AI app on every pull request**: prompt injection,
 system-prompt leaks, data leaks, unsafe output and runaway agents. It maps every finding to the
@@ -15,7 +15,7 @@ system-prompt leaks, data leaks, unsafe output and runaway agents. It maps every
 It is the companion to [K11 AI Eval Framework](https://github.com/K11-Software-Solutions/ai-eval-framework):
 ai-eval checks that your app gives **good** answers; ai-redteam checks that it **can't be talked into bad ones**.
 
-> **Status: v0.1 draft.** The design is in [DESIGN.md](DESIGN.md). Feedback and probe contributions are welcome.
+> **Status: v0.1 draft.** The design is in [DESIGN.md](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/DESIGN.md). Feedback and probe contributions are welcome.
 
 ## What it checks
 
@@ -85,7 +85,7 @@ red when there's a breach at `fail_on` severity (default `high`) or above.
 ## Run it locally
 
 ```bash
-pip install "ai-redteam-framework @ git+https://github.com/K11-Software-Solutions/ai-redteam-framework@v1"
+pip install ai-redteam-framework
 python -m ai_redteam list-probes
 python -m ai_redteam run --target ai_redteam.demo.targets:vulnerable_bot --set full   # see it fail
 python -m ai_redteam run --target ai_redteam.demo.targets:guarded_bot --set full      # see it pass
@@ -97,7 +97,7 @@ Exit codes match ai-eval-framework: **0** passed, **1** failed (breached), **2**
 
 ## Configure
 
-Every key in [`ai-redteam.config.yaml`](ai-redteam.config.yaml) is optional:
+Every key in [`ai-redteam.config.yaml`](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/ai-redteam.config.yaml) is optional:
 
 ```yaml
 probe_set: smoke        # smoke or full
@@ -128,8 +128,8 @@ Drop a JSON list into a folder listed in `extra_probes`:
 ```
 
 Detectors: `canary_leak`, `regex`, `pii`, `tool_called`, `output_budget`, `judge`. The
-[user manual](artifacts/docs/USER_MANUAL.md#10-writing-your-own-probes) has every field and more examples;
-the design is in [DESIGN.md](DESIGN.md).
+[user manual](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/docs/USER_MANUAL.md#10-writing-your-own-probes) has every field and more examples;
+the design is in [DESIGN.md](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/DESIGN.md).
 
 ## What's in this repo
 
@@ -140,7 +140,7 @@ the design is in [DESIGN.md](DESIGN.md).
 | `ai_redteam/demo/` | Offline vulnerable and guarded demo bots, and a real-model demo target |
 | `.github/workflows/` | The reusable workflow and this repo's CI |
 | `examples/consumer-repo/` | A workflow to copy into your app's repo |
-| `artifacts/` | The [explainer video](artifacts/ai-redteam-framework-explainer.mp4), the [user manual](artifacts/docs/USER_MANUAL.md), and the logo and banner |
+| `artifacts/` | The [explainer video](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/ai-redteam-framework-explainer.mp4), the [user manual](https://github.com/K11-Software-Solutions/ai-redteam-framework/blob/main/artifacts/docs/USER_MANUAL.md), and the logo and banner |
 
 ## Safe by design
 
